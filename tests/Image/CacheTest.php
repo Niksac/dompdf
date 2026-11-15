@@ -37,4 +37,29 @@ class CacheTest extends TestCase
         $cache = Image\Cache::resolve_url($url, $protocol, $host, $base_path, $options);
         $this->assertEquals($expected, $cache[0]);
     }
+
+    public function testLargeSvgDimensionsDoNotExceedByteSizeLimit(): void
+    {
+        // 10000 x 10000 px, which would need 400 MB as a raster image
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10000" height="10000"><rect width="10000" height="10000"/></svg>';
+        $url = "data:image/svg+xml;base64," . base64_encode($svg);
+        $options = new Options(["imageByteSizeLimit" => "1M"]);
+
+        [$file, $type, $message] = Image\Cache::resolve_url($url, "", "", __DIR__, $options);
+
+        $this->assertSame("svg", $type);
+        $this->assertNotSame(Image\Cache::$broken_image, $file);
+        $this->assertNull($message);
+    }
+
+    public function testSvgFileSizeIsLimited(): void
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">' . str_repeat('<rect width="1" height="1"/>', 100) . '</svg>';
+        $url = "data:image/svg+xml;base64," . base64_encode($svg);
+        $options = new Options(["imageByteSizeLimit" => "1K"]);
+
+        [$file] = Image\Cache::resolve_url($url, "", "", __DIR__, $options);
+
+        $this->assertSame(Image\Cache::$broken_image, $file);
+    }
 }
