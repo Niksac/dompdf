@@ -872,7 +872,11 @@ class Helpers
             }
         }
 
-        if ($width !== null && $height !== null) {
+        if ($type === "svg") {
+            // SVG images are rendered as vector graphics, so the memory
+            // needed does not depend on their dimensions
+            $bytes = $bytes ?? (int) @filesize($filename);
+        } elseif ($width !== null && $height !== null) {
             switch ($type) {
                 case IMAGETYPE_BMP:
                     $channels = $channels > 0 ? $channels : 4;
